@@ -161,6 +161,9 @@ class Nominal(Scale):
 
         units_seed = categorical_order(data, new.order)
 
+        # Store the number of categories for later use in plot finalization
+        new._n_categories = len(units_seed)
+
         # TODO move to Nominal._get_scale?
         # TODO this needs some more complicated rethinking about how to pass
         # a unit dictionary down to these methods, along with how much we want

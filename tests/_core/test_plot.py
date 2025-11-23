@@ -2005,6 +2005,66 @@ class TestLegend:
         assert not p._figure.legends
 
 
+class TestNominalAxisBehavior:
+    """Test that Nominal scales behave like categorical axes."""
+
+    def test_nominal_x_axis_limits(self):
+        """Test that Nominal x-axis has limits set to +/- 0.5."""
+        categories = ["a", "b", "c"]
+        p = Plot(x=categories, y=[1, 2, 3]).add(MockMark()).plot()
+        ax = p._figure.axes[0]
+        xlim = ax.get_xlim()
+        assert xlim[0] == pytest.approx(-0.5)
+        assert xlim[1] == pytest.approx(2.5)  # n - 0.5 where n = 3
+
+    def test_nominal_y_axis_limits_and_inversion(self):
+        """Test that Nominal y-axis has inverted limits set to +/- 0.5."""
+        categories = ["a", "b", "c", "d"]
+        p = Plot(x=[1, 2, 3, 4], y=categories).add(MockMark()).plot()
+        ax = p._figure.axes[0]
+        ylim = ax.get_ylim()
+        # Y-axis should be inverted for nominal scales
+        assert ylim[0] == pytest.approx(3.5)  # n - 0.5 where n = 4
+        assert ylim[1] == pytest.approx(-0.5)
+
+    def test_nominal_x_axis_no_grid(self):
+        """Test that grid is disabled on Nominal x-axis."""
+        categories = ["a", "b", "c"]
+        # Use a style that would normally show grid
+        with mpl.rc_context({"axes.grid": True}):
+            p = Plot(x=categories, y=[1, 2, 3]).add(MockMark()).plot()
+            ax = p._figure.axes[0]
+            assert not ax.xaxis._major_tick_kw.get('gridOn', True)
+
+    def test_nominal_y_axis_no_grid(self):
+        """Test that grid is disabled on Nominal y-axis."""
+        categories = ["a", "b", "c"]
+        # Use a style that would normally show grid
+        with mpl.rc_context({"axes.grid": True}):
+            p = Plot(x=[1, 2, 3], y=categories).add(MockMark()).plot()
+            ax = p._figure.axes[0]
+            assert not ax.yaxis._major_tick_kw.get('gridOn', True)
+
+    def test_explicit_nominal_scale(self):
+        """Test that explicitly specified Nominal scales work correctly."""
+        # Explicit Nominal scale should have same behavior
+        p = Plot(x=[1, 2, 3], y=[1, 2, 3]).scale(x=Nominal()).add(MockMark()).plot()
+        ax = p._figure.axes[0]
+        xlim = ax.get_xlim()
+        assert xlim[0] == pytest.approx(-0.5)
+        assert xlim[1] == pytest.approx(2.5)
+
+    def test_nominal_with_order(self):
+        """Test that Nominal scales with explicit order work correctly."""
+        categories = ["a", "c", "b"]
+        order = ["b", "a", "c"]
+        p = Plot(x=categories, y=[1, 2, 3]).scale(x=Nominal(order=order)).add(MockMark()).plot()
+        ax = p._figure.axes[0]
+        xlim = ax.get_xlim()
+        assert xlim[0] == pytest.approx(-0.5)
+        assert xlim[1] == pytest.approx(2.5)
+
+
 class TestDefaultObject:
 
     def test_default_repr(self):

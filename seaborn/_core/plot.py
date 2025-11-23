@@ -1627,12 +1627,33 @@ class Plotter:
 
     def _finalize_figure(self, p: Plot) -> None:
 
+        from seaborn._core.scales import Nominal
+
         for sub in self._subplots:
             ax = sub["ax"]
             for axis in "xy":
                 axis_key = sub[axis]
 
-                # Axis limits
+                # Check if this axis has a Nominal scale
+                scale = self._scales.get(axis_key)
+                is_nominal = isinstance(scale, Nominal)
+
+                # Handle Nominal scale specific adjustments
+                if is_nominal and hasattr(scale, '_n_categories'):
+                    n = scale._n_categories
+
+                    # 1. Set axis limits to +/- 0.5 from first and last tick
+                    if axis == "x":
+                        ax.set_xlim(-0.5, n - 0.5, auto=None)
+                    else:
+                        # 2. For y-axis, set inverted limits
+                        ax.set_ylim(n - 0.5, -0.5, auto=None)
+
+                    # 3. Disable grid on the categorical axis
+                    axis_obj = getattr(ax, f"{axis}axis")
+                    axis_obj.grid(False)
+
+                # Axis limits (existing logic)
                 if axis_key in p._limits:
                     convert_units = getattr(ax, f"{axis}axis").convert_units
                     a, b = p._limits[axis_key]
