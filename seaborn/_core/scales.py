@@ -378,7 +378,35 @@ class ContinuousBase(Scale):
             axis.set_view_interval(vmin, vmax)
             locs = axis.major.locator()
             locs = locs[(vmin <= locs) & (locs <= vmax)]
-            labels = axis.major.formatter.format_ticks(locs)
+
+            # Handle offset from ScalarFormatter for large numbers
+            # When the formatter uses an offset (e.g., "×10⁶" for millions),
+            # the tick labels show abbreviated values. For legend labels,
+            # we want to show the actual full values.
+            formatter = axis.major.formatter
+            if isinstance(formatter, ScalarFormatter):
+                # Check if the formatter has computed an offset
+                # format_ticks must be called first to compute the offset
+                labels = formatter.format_ticks(locs)
+                offset_text = formatter.get_offset()
+
+                if offset_text:
+                    # The formatter is using an offset, so the labels are abbreviated
+                    # We need to create new labels that show the full values
+                    # Use a simple StrMethodFormatter to show complete numbers
+                    try:
+                        # Try to format as integers if they are whole numbers
+                        if all(float(loc).is_integer() for loc in locs):
+                            labels = [f'{int(loc):,}' for loc in locs]
+                        else:
+                            labels = [f'{loc:,}' for loc in locs]
+                    except (ValueError, TypeError):
+                        # If formatting fails, keep the original labels
+                        pass
+            else:
+                # For other formatters, use the default behavior
+                labels = formatter.format_ticks(locs)
+
             new._legend = list(locs), list(labels)
 
         return new

@@ -312,6 +312,45 @@ class TestContinuous:
         with pytest.raises(TypeError, match="`like` must be"):
             s.label(like=2)
 
+    def test_legend_large_numbers_offset(self):
+        """Test that legend labels show correct values for large numbers.
+
+        When ScalarFormatter uses an offset (e.g., for values in the millions),
+        the legend should still show the full values, not the abbreviated ones.
+        This addresses the issue reported in GitHub where large numbers were
+        displayed incorrectly in legends (e.g., showing "3" instead of "3000000").
+        """
+        # Create data with large values that would trigger offset in ScalarFormatter
+        large_values = pd.Series([3000000, 4000000, 5000000, 6000000], name="mass")
+
+        # Create a property that has legend enabled
+        prop = IntervalProperty()
+        prop.legend = True
+
+        # Setup the scale
+        s = Continuous()._setup(large_values, prop)
+
+        # Check that legend was created
+        assert hasattr(s, '_legend')
+        locs, labels = s._legend
+
+        # The labels should show the full values, not abbreviated ones
+        # They should contain "000000" or be in scientific notation,
+        # not just "3", "4", "5", "6"
+        for label, loc in zip(labels, locs):
+            # Check that the label represents the large value
+            # It should either show the full number or use scientific notation
+            # but not just a single digit
+            if label:  # Skip empty labels
+                # The label should contain more than just 1-2 digits
+                # Remove any formatting characters to check the numeric content
+                numeric_part = ''.join(c for c in label if c.isdigit())
+                # For large numbers, we expect either:
+                # 1. Full representation with many digits (e.g., "3000000" or "3,000,000")
+                # 2. Scientific notation (e.g., "3e+06")
+                # Not just "3" or "4"
+                assert len(numeric_part) > 2 or 'e' in label.lower() or '×' in label
+
 
 class TestNominal:
 
